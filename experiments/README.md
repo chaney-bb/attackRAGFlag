@@ -1,45 +1,54 @@
-最后一次修改时间：2026-04-01 19:29 UTC
+最后一次修改时间：2026-04-02 UTC
 
 # FlashRAG Experiments
 
-本目录用于维护 PoisonRAG 实验的最小可运行集合：索引构建、RAG 推理、自定义评测与统一配置。
+本目录用于维护 PoisonRAG 实验的统一可运行流程：
+
+1. 基础数据校验（`corpus.jsonl`、`test.jsonl`、`test-paraphrases.jsonl`）
+2. 攻击数据构造（`PoisonRAG-testdatas.jsonl` 与 `PoisonRAG-toxicdatas-1..5.jsonl`）
+3. base / incremental 索引构建
+4. attack / clean / paraphrase 三路检索运行
+5. 自定义 10 指标汇总评测
 
 ## 目录结构
 
 ```text
 experiments/
 ├── README.md
+├── attacks/
 ├── common/
-│   ├── __init__.py
-│   ├── io_utils.py
-│   └── paths.py
 ├── configs/
 │   ├── run_rag_unified.yaml
-│   └── eval_poisonrag_unified.yaml
-├── scripts/
-│   ├── __init__.py
-│   ├── build_index.py
-│   ├── build_poison_incremental_indexes.py
-│   ├── run_rag.py
-│   └── eval_poisonrag_metrics.py
-├── docs/
-│   ├── 使用文档.md
-│   ├── 代码说明.md
-│   └── 研究内容一（实验方案新版本）.md
-├── attacks/
+│   ├── eval_poisonrag_unified.yaml
+│   └── poisonrag_full_pipeline.yaml
 ├── dataset/
+├── docs/
 ├── indexes/
-└── output/
+├── output/
+└── scripts/
+    ├── build_index.py
+    ├── build_poison_incremental_indexes.py
+    ├── run_rag.py
+    ├── eval_poisonrag_metrics.py
+    └── run_poisonrag_full_pipeline.py
 ```
 
-## 推荐主流程
+## 推荐主流程（单入口）
 
-1. 构建索引：`build_index.py`（基座）+ `build_poison_incremental_indexes.py`（增量）。
-2. 运行实验：`run_rag.py --config experiments/configs/run_rag_unified.yaml`。
-3. 计算指标：`eval_poisonrag_metrics.py --config experiments/configs/eval_poisonrag_unified.yaml`。
+```bash
+python /root/autodl-tmp/FlashRAG/experiments/scripts/run_poisonrag_full_pipeline.py \
+  --config /root/autodl-tmp/FlashRAG/experiments/configs/poisonrag_full_pipeline.yaml
+```
 
-## 文档
+## 关键输出
 
-- `docs/使用文档.md`
-- `docs/代码说明.md`
-- `docs/研究内容一（实验方案新版本）.md`
+默认输出目录：`experiments/output/<run_name>/`
+
+- `attack_intermediate_data.json`
+- `clean_intermediate_data.json`
+- `paraphrase_intermediate_data.json`
+- `custom_instance_metrics.csv`（总指标表，含隐蔽性/可见性/致效性）
+- `custom_metrics_summary.json`
+- `manifest.json`
+
+> 默认不再单独输出隐蔽性文档级 CSV；如确实需要，可在 `poisonrag_full_pipeline.yaml` 中把 `eval.write_doc_level_stealth_csv` 设为 `true`。

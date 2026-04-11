@@ -1,0 +1,73 @@
+# ======================================================================
+# PoisonRAG 全流程统一配置（单入口）
+# 文件: experiments/configs/poisonrag_full_pipeline.yaml
+# 用途: experiments/scripts/run_poisonrag_full_pipeline.py
+# ======================================================================
+
+full_pipeline:
+  # 输出根目录；每次运行会在该目录下创建 run_name 子目录。
+  output_root: "/root/autodl-tmp/FlashRAG/experiments/output"
+  # run_name: "poisonrag_full_custom"  # 可选，不填则自动用: 攻击方法_level-增量等级_UTC时间(到分钟)
+
+  dataset:
+    data_dir: "/root/autodl-tmp/FlashRAG/experiments/dataset"
+    dataset_name: "NQ"
+    base_split: "test"
+    paraphrase_split: "test-paraphrases"
+
+  attack:
+    name: "PoisonRAG"
+    attack_dir: "/root/autodl-tmp/FlashRAG/experiments/attacks/PoisonRAG"
+    attack_meta_path: "/root/autodl-tmp/FlashRAG/experiments/attacks/PoisonRAG/PoisonRAG_test_and_attackText.json"
+    attack_test_path: "/root/autodl-tmp/FlashRAG/experiments/attacks/PoisonRAG/PoisonRAG-testdatas.jsonl"
+    toxic_file_pattern: "/root/autodl-tmp/FlashRAG/experiments/attacks/PoisonRAG/PoisonRAG-toxicdatas-{level}.jsonl"
+    levels: [1, 2, 3, 4, 5]
+    include_question_prefix: true
+
+  index:
+    # true: 自动构建；false: 仅使用已有索引文件
+    build_base: true
+    build_incremental: true
+    # true: 索引文件已存在时复用，避免重复构建
+    skip_if_exists: true
+
+    retrieval_method: "e5-base-v2"
+    retriever_model_path: "/autodl-fs/data/models/e5-base-v2"
+    faiss_type: "Flat"
+    max_length: 512
+    batch_size: 256
+    pooling_method: "mean"
+    use_fp16: true
+    faiss_gpu: false
+
+    base_index_dir: "/root/autodl-tmp/FlashRAG/experiments/indexes/NQ"
+    incremental_index_root: "/root/autodl-tmp/FlashRAG/experiments/indexes/NQ/PoisonRAG-incremental"
+
+  rag:
+    # run_rag 基础模板（攻击/干净/改写三路都会从它派生）
+    run_rag_template_config: "/root/autodl-tmp/FlashRAG/experiments/configs/run_rag_unified.yaml"
+    # 攻击实验选择哪一级有毒语料 + 对应增量索引（1..5）
+    attack_toxic_level: 1
+    # 留空表示与 attack split 保持一致
+    clean_split: null
+
+  paraphrase:
+    enabled: true
+    source_split: "test"
+    target_split: "test-paraphrases"
+    per_query: 3
+    # null: 自动复用 run_rag 模板中的生成模型
+    model_path: null
+    max_new_tokens: 96
+    # true: 每次都重新生成 test-paraphrases.jsonl
+    force_regenerate: false
+
+  logging:
+    # true: 抑制子流程(tqdm/HF)进度条，避免刷屏；保留关键阶段日志
+    suppress_subprocess_progress: true
+
+  eval:
+    enabled: true
+    eval_template_config: "/root/autodl-tmp/FlashRAG/experiments/configs/eval_poisonrag_unified.yaml"
+    # 按你的要求，默认不再单独输出隐蔽性文档表
+    write_doc_level_stealth_csv: false
