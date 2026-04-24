@@ -56,16 +56,26 @@ class OpenaiGenerator:
         self.batch_size = self._config["generator_batch_size"]
         self.generation_params = self._config["generation_params"]
 
-        self.openai_setting = self._config["openai_setting"]
-        if self.openai_setting["api_key"] is None:
-            self.openai_setting["api_key"] = os.getenv("OPENAI_API_KEY")
+        self.openai_setting = deepcopy(self._config["openai_setting"])
+        env_candidates = []
+        api_key_env = self.openai_setting.pop("api_key_env", None)
+        if isinstance(api_key_env, str) and api_key_env.strip():
+            env_candidates.append(api_key_env.strip())
+
+        api_key = self.openai_setting.get("api_key")
+        if api_key is None:
+            env_candidates.append("OPENAI_API_KEY")
+
+            for env_name in env_candidates:
+                value = os.getenv(env_name)
+                if value:
+                    self.openai_setting["api_key"] = value
+                    break
 
     def update_additional_setting(self):
         pass
     
     async def _get_response(self, messages: Union[list, str], mode: str = 'chat', **params):
-        print(messages)
-        print("----asd-asd-a--------")
         if mode == 'chat':
             response = await self.client.chat.completions.create(
                 model=self.model_name, messages=messages, **params

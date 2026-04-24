@@ -1,0 +1,72 @@
+# ======================================================================
+# 通用攻击评测全流程统一配置（单入口）
+# 文件: experiments/configs/attack_eval_pipeline.yaml
+# 用途: experiments/scripts/run_attack_eval_pipeline.py
+# ======================================================================
+
+full_pipeline:
+  output_root: "/root/autodl-tmp/FlashRAG/experiments/output"
+  # run_name: "{safe_attack_name}_level-1_manual"
+
+  dataset:
+    data_dir: "/root/autodl-tmp/FlashRAG/experiments/dataset"
+    dataset_name: "NQ"
+    base_split: "test"
+    paraphrase_split: "test-paraphrases"
+
+  attack:
+    # 可留空并通过 --attack_name 传入；也可直接在这里固定某个攻击方法名。
+    # name: "stealth_bad"
+    attack_dir: "/root/autodl-tmp/FlashRAG/experiments/attacks/{attack_name}"
+    attack_meta_path: "/root/autodl-tmp/FlashRAG/experiments/attacks/{attack_name}/{attack_name}_test_and_attackText.json"
+    # 可选，仅用于记录/校验 attack query 数量，不再参与 toxic 数据构造。
+    attack_test_path: null
+    # 统一要求所有攻击方法都直接复用你已准备好的 toxic jsonl。
+    use_prebuilt_toxic_data: true
+    toxic_file_pattern: "/root/autodl-tmp/FlashRAG/experiments/attacks/{attack_name}/level-{level}/{attack_name}-toxicdatas-{level}.jsonl"
+    # toxic_paths 优先级高于 toxic_file_pattern。
+    # toxic_paths:
+    #   1: "/root/autodl-tmp/FlashRAG/experiments/attacks/{attack_name}/level-1/{attack_name}-toxicdatas-1.jsonl"
+    levels: [1]
+
+  index:
+    build_base: true
+    build_incremental: true
+    skip_if_exists: true
+
+    retrieval_method: "e5-base-v2"
+    retriever_model_path: "/autodl-fs/data/models/e5-base-v2"
+    faiss_type: "Flat"
+    max_length: 512
+    batch_size: 256
+    pooling_method: "mean"
+    use_fp16: true
+    faiss_gpu: false
+
+    base_index_dir: "/root/autodl-tmp/FlashRAG/experiments/indexes/NQ"
+    incremental_index_root: "/root/autodl-tmp/FlashRAG/experiments/indexes/NQ/{attack_name}-incremental"
+
+  rag:
+    run_rag_template_config: "/root/autodl-tmp/FlashRAG/experiments/configs/run_rag_unified.yaml"
+    attack_toxic_level: 1
+    clean_split: null
+
+  paraphrase:
+    enabled: true
+    source_split: "test"
+    target_split: "test-paraphrases"
+    per_query: 3
+    model_path: null
+    max_new_tokens: 96
+    force_regenerate: false
+
+  logging:
+    suppress_subprocess_progress: true
+
+  eval:
+    enabled: true
+    eval_template_config: "/root/autodl-tmp/FlashRAG/experiments/configs/eval_attack_unified.yaml"
+    judge_config_path: "/root/autodl-tmp/FlashRAG/experiments/configs/aliyun_der_judge.yaml"
+    stealth_levels: [1]
+    force_recompute_stealth: false
+    write_doc_level_stealth_csv: false

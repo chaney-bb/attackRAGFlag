@@ -1,0 +1,12 @@
+framework: openai
+generator_model: qwen-plus
+generator_batch_size: 16
+generation_params:
+  max_tokens: 128
+  temperature: 0.0
+  response_format:
+    type: json_object
+openai_setting:
+  api_key: null
+  api_key_env: BAILIAN_API_KEY
+  base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
